@@ -2,7 +2,6 @@ package com.example.bookmanagmentapp.ui.book
 
 import com.example.bookmanagmentapp.data.Book
 
-// MVI: Model - represents the UI state
 data class BookState(
     val books: List<Book> = emptyList(),
     val searchQuery: String = "",

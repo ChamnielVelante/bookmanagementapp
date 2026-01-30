@@ -1,39 +1,19 @@
 package com.example.bookmanagmentapp.ui.book
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.bookmanagmentapp.data.Book
@@ -51,9 +31,9 @@ fun BookScreen(viewModel: BookViewModel) {
         },
         floatingActionButton = {
             FloatingActionButton(
-                onClick = { viewModel.handleIntent(BookIntent.AddBookClicked) }
+                onClick = { viewModel.handleIntent(BookIntent.AddBookClicked) },
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Add Book")
+                Icon(Icons.Default.Add, contentDescription = "Add")
             }
         }
     ) { paddingValues ->
@@ -63,26 +43,36 @@ fun BookScreen(viewModel: BookViewModel) {
                 .padding(paddingValues)
                 .padding(16.dp)
         ) {
-            OutlinedTextField(
-                value = state.searchQuery,
-                onValueChange = { viewModel.handleIntent(BookIntent.SearchChanged(it)) },
-                label = { Text("Search by title or author") },
+            // Search List
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = state.searchQuery,
+                    onValueChange = { viewModel.handleIntent(BookIntent.SearchChanged(it)) },
+                    modifier = Modifier.weight(1f),
+                    placeholder = { Text("Search...") },
+                    singleLine = true
+                )
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Button(
+                    onClick = {},
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier.width(50.dp)
+                ) {
+                    Icon(Icons.Default.Search, contentDescription = "Search")
+                }
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            // List of books
             if (state.books.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "No books yet. Tap + to add.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("No books found")
                 }
             } else {
                 LazyColumn(
@@ -100,8 +90,10 @@ fun BookScreen(viewModel: BookViewModel) {
         }
     }
 
+   // Dialogs to input
+
     if (state.showAddDialog) {
-        BookDialog(
+        BookInputDialog(
             title = "Add Book",
             titleInput = state.titleInput,
             authorInput = state.authorInput,
@@ -113,7 +105,7 @@ fun BookScreen(viewModel: BookViewModel) {
     }
 
     if (state.editingBook != null) {
-        BookDialog(
+        BookInputDialog(
             title = "Edit Book",
             titleInput = state.titleInput,
             authorInput = state.authorInput,
@@ -125,55 +117,57 @@ fun BookScreen(viewModel: BookViewModel) {
     }
 
     state.bookToDelete?.let { book ->
-        DeleteConfirmDialog(
-            book = book,
-            onConfirm = { viewModel.handleIntent(BookIntent.DeleteConfirmed) },
-            onDismiss = { viewModel.handleIntent(BookIntent.DeleteCancelled) }
+        AlertDialog(
+            onDismissRequest = { viewModel.handleIntent(BookIntent.DeleteCancelled) },
+            title = { Text("Delete Book") },
+            text = { Text("Delete '${book.title}'?") },
+            confirmButton = {
+                Button(
+                    onClick = { viewModel.handleIntent(BookIntent.DeleteConfirmed) },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.handleIntent(BookIntent.DeleteCancelled) }) {
+                    Text("Cancel")
+                }
+            }
         )
     }
 }
 
+
 @Composable
-private fun BookItem(
+fun BookItem(
     book: Book,
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+                .padding(16.dp)
+                .fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = book.title,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = book.author,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = "ISBN: ${book.isbn}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+
+                Text(text = book.title)
+                Text(text = "Author: ${book.author}")
+                Text(text = "ISBN: ${book.isbn}")
             }
+
             Row {
-                IconButton(onClick = onEditClick) {
-                    Icon(Icons.Default.Edit, contentDescription = "Edit")
-                }
-                IconButton(onClick = onDeleteClick) {
-                    Icon(Icons.Default.Delete, contentDescription = "Delete")
+                TextButton(onClick = onEditClick) { Text("Edit") }
+                TextButton(onClick = onDeleteClick) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -181,7 +175,7 @@ private fun BookItem(
 }
 
 @Composable
-private fun BookDialog(
+fun BookInputDialog(
     title: String,
     titleInput: String,
     authorInput: String,
@@ -195,61 +189,39 @@ private fun BookDialog(
         title = { Text(title) },
         text = {
             Column {
+                // Title input Field
                 OutlinedTextField(
                     value = titleInput,
                     onValueChange = { onInputChange(it, authorInput, isbnInput) },
-                    label = { Text("Book Title") },
+                    placeholder = { Text("Enter Title") }, // Text stays inside
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(8.dp))
+
+                // Author input Field
                 OutlinedTextField(
                     value = authorInput,
                     onValueChange = { onInputChange(titleInput, it, isbnInput) },
-                    label = { Text("Author") },
+                    placeholder = { Text("Enter Author") }, // Text stays inside
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(8.dp))
+
+                // ISBN input field
                 OutlinedTextField(
                     value = isbnInput,
                     onValueChange = { onInputChange(titleInput, authorInput, it) },
-                    label = { Text("ISBN") },
-                    modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    placeholder = { Text("Enter ISBN") }, // Text stays inside
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text("Save")
-            }
+            Button(onClick = onConfirm) { Text("Save") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        }
-    )
-}
-
-@Composable
-private fun DeleteConfirmDialog(
-    book: Book,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Delete Book") },
-        text = { Text("Delete \"${book.title}\" by ${book.author}?") },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text("Delete", color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
+            TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
 }
